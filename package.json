@@ -1,10 +1,10 @@
 {
   "name": "pm2-promise",
-  "version": "2.0.1",
-  "description": "Promised version PM2",
+  "version": "3.0.0",
+  "description": "Promise and callback support for the PM2 process manager",
   "main": "index.js",
   "scripts": {
-    "test": "jest"
+    "test": "node --test"
   },
   "repository": {
     "type": "git",
@@ -20,11 +20,23 @@
     "url": "https://github.com/3axap4eHko/pm2-promise/issues"
   },
   "homepage": "https://github.com/3axap4eHko/pm2-promise#readme",
-  "dependencies": {
-    "pm2": "^4.4.0"
+  "peerDependencies": {
+    "pm2": "^7.1.4"
   },
+  "type": "commonjs",
+  "files": [
+    "index.js"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "npm@12.2.3",
   "devDependencies": {
-    "babel-jest": "^26.0.1",
-    "jest": "^26.0.1"
+    "pm2": "7.1.4"
+  },
+  "overrides": {
+    "pm2@7.1.4": {
+      "semver": "7.8.6"
+    }
   }
 }
