@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run:
-        description: Build and check package contents without publishing
+        description: Run the checks without publishing to npm
         type: boolean
         default: true
 permissions:
@@ -12,34 +12,42 @@ concurrency:
   group: npm-publish-${{ github.repository }}-package
   cancel-in-progress: false
 jobs:
-  publish:
-    if: ${{ github.ref == 'refs/heads/master' }}
+  verify:
+    if: github.ref == 'refs/heads/master'
     runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - &node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.15.1'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - &npm
+        run: npm install --global --ignore-scripts npm@12.2.3
+      - &identity
+        name: Verify package identity
+        run: test "$(npm pkg get name)" = "pm2-promise"
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm audit --audit-level=moderate
+      - run: npm publish --dry-run --ignore-scripts --access public
+
+  publish:
+    needs: verify
+    if: github.event.inputs.dry_run == 'false'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     permissions:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
-        with:
-          node-version: 24.18.0
-          registry-url: https://registry.npmjs.org
-          package-manager-cache: false
-      - name: Install existing package manager
-        run: corepack enable && corepack prepare yarn@1.22.22 --activate
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
-      - name: Test package
-        run: npm test
-      - name: Prepare npm publishing
-        run: npm install --global npm@11.19.1
-      - name: Verify package identity
-        env:
-          EXPECTED_PACKAGE: pm2-promise
-        run: test "$(npm pkg get name | jq -r .)" = "$EXPECTED_PACKAGE"
-      - name: Check package contents
-        if: ${{ inputs.dry_run }}
-        run: npm publish --dry-run --access public
-      - name: Publish to npm
-        if: ${{ !inputs.dry_run }}
-        run: npm publish --access public
+      - *checkout
+      - *node
+      - *npm
+      - *identity
+      - run: npm publish --ignore-scripts --access public
