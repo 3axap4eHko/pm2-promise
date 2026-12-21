@@ -6,18 +6,13 @@ leaves clients from `require('pm2')` unchanged.
 ## Install
 
 Version 3 requires Node.js 22 or newer and PM2 7.1.4 or a later 7.x release.
-Your application supplies PM2 as a peer dependency.
-
-To try this checkout before publication, run `npm pack` in the repository.
-Install the resulting archive from your application directory.
+Install `pm2-promise` and its peer dependency `pm2` from your application's
+root directory.
 
 ```sh
 npm pkg set 'overrides[pm2@7.1.4].semver=7.8.6'
-npm install --save-exact pm2@7.1.4 ../pm2-promise/pm2-promise-3.0.0.tgz
+npm install --save-exact pm2@7.1.4 pm2-promise@3.0.0
 ```
-
-Once version 3.0.0 reaches npm, replace the archive path with
-`pm2-promise@3.0.0`.
 
 PM2 7.1.4 pins `semver` 7.7.2. The first command applies the
 [security fix](https://github.com/advisories/GHSA-rfgr-cjwv-66j6) in your
