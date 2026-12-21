@@ -11,7 +11,7 @@ root directory.
 
 ```sh
 npm pkg set 'overrides[pm2@7.1.4].semver=7.8.6'
-npm install --save-exact pm2@7.1.4 pm2-promise@3.0.0
+npm install --save-exact pm2@7.1.4 pm2-promise@3.0.1
 ```
 
 PM2 7.1.4 pins `semver` 7.7.2. The first command applies the
