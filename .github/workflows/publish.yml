@@ -1,25 +1,27 @@
 name: Publish package
 on:
+  push:
+    tags: ['v*']
   workflow_dispatch:
-    inputs:
-      dry_run:
-        description: Run the checks without publishing to npm
-        type: boolean
-        default: true
 permissions:
   contents: read
 concurrency:
   group: npm-publish-${{ github.repository }}-package
-  cancel-in-progress: false
+  queue: max
 jobs:
   verify:
-    if: github.ref == 'refs/heads/master'
+    if: >-
+      (github.event_name == 'push' && github.ref_type == 'tag' &&
+       github.event.created && !github.event.deleted) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/master')
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - &checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
           persist-credentials: false
       - &node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -29,9 +31,29 @@ jobs:
           package-manager-cache: false
       - &npm
         run: npm install --global --ignore-scripts npm@12.2.3
-      - &identity
-        name: Verify package identity
-        run: test "$(npm pkg get name)" = "pm2-promise"
+      - &release
+        name: Check package and release tag
+        run: |
+          test "$(npm pkg get name)" = pm2-promise
+          version=$(npm pkg get version)
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Use a package version with no v prefix or build metadata."
+            exit 1
+          fi
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            if [[ "$GITHUB_REF_NAME" != "v$version" ]]; then
+              echo "::error::The tag must match v followed by the package version."
+              exit 1
+            fi
+            if ! git merge-base --is-ancestor HEAD refs/remotes/origin/master; then
+              echo "::error::The tagged commit must belong to master."
+              exit 1
+            fi
+          fi
+          # Keep npm's default latest tag and its downgrade check for stable versions.
+          if [[ "$version" == *-* ]]; then
+            echo 'NPM_CONFIG_TAG=next' >> "$GITHUB_ENV"
+          fi
       - run: npm ci --ignore-scripts
       - run: npm test
       - run: npm audit --audit-level=moderate
@@ -39,7 +61,9 @@ jobs:
 
   publish:
     needs: verify
-    if: github.event.inputs.dry_run == 'false'
+    if: >-
+      github.event_name == 'push' && github.ref_type == 'tag' &&
+      github.event.created && !github.event.deleted
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -49,5 +73,5 @@ jobs:
       - *checkout
       - *node
       - *npm
-      - *identity
+      - *release
       - run: npm publish --ignore-scripts --access public

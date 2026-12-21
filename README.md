@@ -95,3 +95,15 @@ npm audit
 The tests use Node's built-in runner. The integration test starts and stops
 a private PM2 daemon. It skips Windows because PM2 uses shared named pipes
 there.
+
+## Releasing
+
+Commit the same version in `./package.json` and `./package-lock.json` on
+`master`. Omit build metadata such as `+build.1`. Push a new Git tag that
+matches `v` followed by the exact package version. A tag such as `v3.0.0`
+publishes to `latest`. A prerelease such as `v3.1.0-beta.1` publishes to `next`.
+
+The [publish workflow](./.github/workflows/publish.yml) checks the tagged
+commit against the history of `master`, runs the tests and audit, and previews
+the package. Only the release job can use npm trusted publishing. To run the
+checks without releasing, run **Publish package** manually on `master`.
